@@ -1,147 +1,500 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../theme/app_theme.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_typography.dart';
+import '../widgets/glass_card.dart';
+import '../widgets/gradient_button.dart';
+import '../widgets/progress_ring.dart';
+import '../widgets/status_badge.dart';
+import 'map_screen.dart';
 
-class QueueScreen extends StatelessWidget {
-  final int riskScore;
-  final int waitTime;
+/// Queue / Results Screen — Risk score radial, triage color band,
+/// recommendation cards, and Emergency Override mode (score > 90).
+class QueueScreen extends StatefulWidget {
+  final List<String> selectedSymptoms;
+  final int painLevel;
 
-  const QueueScreen({super.key, this.riskScore = 85, this.waitTime = 12});
+  const QueueScreen({
+    super.key,
+    this.selectedSymptoms = const [],
+    this.painLevel = 3,
+  });
+
+  @override
+  State<QueueScreen> createState() => _QueueScreenState();
+}
+
+class _QueueScreenState extends State<QueueScreen>
+    with TickerProviderStateMixin {
+  late double _riskScore;
+  bool _isAnalyzing = true;
+  bool _isEmergency = false;
+  int _countdown = 5;
+  Timer? _countdownTimer;
+  late AnimationController _emergencyPulse;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Calculate risk score
+    final baseScore = widget.painLevel * 8.0;
+    final symptomScore = widget.selectedSymptoms.length * 5.0;
+    _riskScore = (baseScore + symptomScore).clamp(10, 100);
+
+    _emergencyPulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+
+    // Simulate analysis
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted) {
+        setState(() {
+          _isAnalyzing = false;
+          _isEmergency = _riskScore > 90;
+        });
+        if (_isEmergency) {
+          _emergencyPulse.repeat(reverse: true);
+          _startCountdown();
+        }
+      }
+    });
+  }
+
+  void _startCountdown() {
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (mounted) {
+        setState(() => _countdown--);
+        if (_countdown <= 0) {
+          t.cancel();
+          _dialEmergency();
+        }
+      }
+    });
+  }
+
+  void _dialEmergency() {
+    // Simulated emergency dial
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    _emergencyPulse.dispose();
+    super.dispose();
+  }
+
+  TriageStatus get _triageStatus {
+    if (_riskScore > 80) return TriageStatus.critical;
+    if (_riskScore > 50) return TriageStatus.urgent;
+    return TriageStatus.stable;
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isAnalyzing) return _buildAnalyzingUI();
+    if (_isEmergency) return _buildEmergencyUI();
+    return _buildStandardUI();
+  }
+
+  Widget _buildAnalyzingUI() {
     return Scaffold(
-      backgroundColor: const Color(0xFF111827), // Dark Mode Background
-      body: Stack(
-        children: [
-          // Ambient Background Glow
-          Positioned(
-            top: -100,
-            left: -100,
-            child: Container(
-              width: 400,
-              height: 400,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.primaryStart.withOpacity(0.1),
-                boxShadow: [
-                  BoxShadow(color: AppTheme.primaryStart.withOpacity(0.2), blurRadius: 100, spreadRadius: 50)
-                ]
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.darkNavyGradient),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 80,
+                height: 80,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  valueColor:
+                      AlwaysStoppedAnimation<Color>(AppColors.neonCyan),
+                ),
+              ),
+              const SizedBox(height: 28),
+              Text('Analyzing Results...', style: AppTypography.titleWhite)
+                  .animate().fadeIn(duration: 400.ms),
+              const SizedBox(height: 8),
+              Text(
+                'AI is processing your assessment',
+                style: GoogleFonts.inter(fontSize: 13, color: Colors.white38),
+              ).animate().fadeIn(delay: 200.ms),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmergencyUI() {
+    return Scaffold(
+      body: AnimatedBuilder(
+        animation: _emergencyPulse,
+        builder: (context, child) {
+          return Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.lerp(AppColors.emergencyRed, Colors.black,
+                      _emergencyPulse.value * 0.5)!,
+                  Colors.black,
+                ],
               ),
             ),
-          ),
+            child: child,
+          );
+        },
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Warning icon
+                  Icon(Icons.warning_amber_rounded,
+                      color: Colors.white, size: 72)
+                      .animate(onPlay: (c) => c.repeat(reverse: true))
+                      .scale(
+                        begin: const Offset(0.9, 0.9),
+                        end: const Offset(1.1, 1.1),
+                        duration: 600.ms,
+                      ),
 
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                child: Column( 
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 40),
-                    Text(
-                      "AI Analysis Complete",
-                      style: GoogleFonts.poppins(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
-                    ).animate().fadeIn().slideY(begin: -1.0, end: 0),
-                    
-                    const SizedBox(height: 60),
+                  const SizedBox(height: 24),
 
-                    // Circular Progress Indicator
-                    TweenAnimationBuilder(
-                      tween: Tween<double>(begin: 0, end: riskScore / 100),
-                      duration: const Duration(seconds: 2),
-                      curve: Curves.easeOutExpo,
-                      builder: (context, value, child) {
-                        return Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            SizedBox(
-                              width: 280,
-                              height: 280,
-                              child: CircularProgressIndicator(
-                                value: value,
-                                strokeWidth: 20,
-                                backgroundColor: Colors.white10,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Color.lerp(Colors.green, AppTheme.primaryStart, value)!
-                                ),
-                                strokeCap: StrokeCap.round,
-                              ),
-                            ),
-                            Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  "${(value * 100).toInt()}%",
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 64,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  "Risk Score",
-                                  style: GoogleFonts.inter(color: Colors.white54, fontSize: 16),
-                                ),
-                              ],
-                            ),
-                          ],
+                  Text(
+                    '⚠️ CRITICAL CONDITION',
+                    style: GoogleFonts.poppins(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: 2,
+                    ),
+                  ).animate().fadeIn().shake(duration: 500.ms),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    'DETECTED',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.critical,
+                      letterSpacing: 4,
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Risk score
+                  Text(
+                    'Risk Score: ${_riskScore.toInt()}%',
+                    style: AppTypography.dataBig.copyWith(
+                      color: AppColors.critical,
+                      fontSize: 28,
+                    ),
+                  ),
+
+                  const SizedBox(height: 36),
+
+                  // Countdown
+                  Text(
+                    'Auto-dialing 108 in',
+                    style: GoogleFonts.inter(
+                        fontSize: 14, color: Colors.white60),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '$_countdown',
+                    style: GoogleFonts.firaCode(
+                      fontSize: 64,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Navigate to ER
+                  SizedBox(
+                    width: double.infinity,
+                    child: GradientButton(
+                      label: 'Navigate to Nearest ER',
+                      icon: Icons.navigation,
+                      gradient: const LinearGradient(
+                        colors: [AppColors.critical, Color(0xFF7F1D1D)],
+                      ),
+                      onPressed: () {
+                        _countdownTimer?.cancel();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MapScreen(),
+                          ),
                         );
                       },
                     ),
+                  ),
 
-                    const SizedBox(height: 60),
+                  const SizedBox(height: 16),
 
-                    // Wait Time (Fades in after Score)
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.05),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: Colors.white10),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                           const Icon(Icons.access_time_filled, color: Colors.white70, size: 32),
-                           Column(
-                             crossAxisAlignment: CrossAxisAlignment.end,
-                             children: [
-                               Text("Estimated Wait", style: GoogleFonts.inter(color: Colors.white54)),
-                               Text(
-                                 "$waitTime Mins",
-                                 style: GoogleFonts.poppins(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
-                               ),
-                             ],
-                           )
-                        ],
-                      ),
-                    ).animate().fadeIn(delay: 2000.ms).slideY(begin: 0.5, end: 0),
-
-                    const SizedBox(height: 48),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.popUntil(context, (route) => route.isFirst);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black,
-                        ),
-                        child: const Text("Return to Home"),
-                      ),
-                    ).animate().fadeIn(delay: 2500.ms),
-                  ],
-                ),
+                  // Cancel
+                  TextButton(
+                    onPressed: () {
+                      _countdownTimer?.cancel();
+                      setState(() => _isEmergency = false);
+                    },
+                    child: Text(
+                      'Cancel Auto-Dial',
+                      style: GoogleFonts.inter(
+                          fontSize: 13, color: Colors.white38),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
+  }
+
+  Widget _buildStandardUI() {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.darkNavyGradient),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
+
+                // App bar
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: const Icon(Icons.arrow_back_ios,
+                          color: Colors.white60, size: 20),
+                    ),
+                    const Spacer(),
+                    Text('Results', style: AppTypography.titleWhite),
+                    const Spacer(),
+                    const SizedBox(width: 48),
+                  ],
+                ),
+
+                const SizedBox(height: 20),
+
+                // Status badge
+                StatusBadge(status: _triageStatus)
+                    .animate().fadeIn(duration: 400.ms).scale(
+                        begin: const Offset(0.8, 0.8)),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  'Analysis Complete',
+                  style: AppTypography.headingWhiteMd,
+                ).animate().fadeIn(delay: 200.ms),
+
+                const SizedBox(height: 32),
+
+                // Risk ring
+                Center(
+                  child: ProgressRing(
+                    value: _riskScore / 100,
+                    size: 180,
+                    strokeWidth: 12,
+                    label: 'Risk Score',
+                  ),
+                ).animate().fadeIn(delay: 400.ms).scale(
+                    begin: const Offset(0.7, 0.7)),
+
+                const SizedBox(height: 32),
+
+                // Recommendation cards
+                ..._buildRecommendations(),
+
+                const SizedBox(height: 24),
+
+                // Actions
+                Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const MapScreen()),
+                        ),
+                        child: Container(
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: AppColors.neonCyan.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppColors.neonCyan.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.map,
+                                  color: AppColors.neonCyan, size: 18),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Find Hospital',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.neonCyan,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {},
+                        child: Container(
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.1),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.share,
+                                  color: Colors.white54, size: 18),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Share',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white54,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ).animate().fadeIn(delay: 900.ms),
+
+                const SizedBox(height: 24),
+
+                // Return button
+                SizedBox(
+                  width: double.infinity,
+                  child: GradientButton(
+                    label: 'Return to Dashboard',
+                    icon: Icons.home,
+                    onPressed: () =>
+                        Navigator.of(context).popUntil((r) => r.isFirst),
+                  ),
+                ).animate().fadeIn(delay: 1000.ms),
+
+                const SizedBox(height: 32),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildRecommendations() {
+    List<(String, String, IconData, Color)> recs;
+
+    if (_riskScore > 70) {
+      recs = [
+        ('Proceed to ER', 'Immediate medical attention recommended',
+            Icons.local_hospital, AppColors.critical),
+        ('Contact Doctor', 'Schedule an urgent follow-up',
+            Icons.phone, AppColors.urgent),
+      ];
+    } else if (_riskScore > 40) {
+      recs = [
+        ('Schedule Follow-up', 'Visit your doctor within 24 hours',
+            Icons.calendar_today, AppColors.urgent),
+        ('Monitor Symptoms', 'Keep track of any changes',
+            Icons.monitor_heart, AppColors.info),
+      ];
+    } else {
+      recs = [
+        ('Self-Care', 'Rest and stay hydrated',
+            Icons.self_improvement, AppColors.stable),
+        ('Monitor', 'If symptoms worsen, seek medical help',
+            Icons.visibility, AppColors.info),
+      ];
+    }
+
+    return recs.asMap().entries.map((entry) {
+      final i = entry.key;
+      final r = entry.value;
+
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: GlassCard.subtle(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: r.$4.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(r.$3, color: r.$4, size: 20),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      r.$1,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      r.$2,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: Colors.white54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: Colors.white24, size: 20),
+            ],
+          ),
+        ).animate().fadeIn(delay: (600 + i * 150).ms).slideX(begin: 0.05),
+      );
+    }).toList();
   }
 }

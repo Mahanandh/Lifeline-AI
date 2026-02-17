@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
 
 void main() {
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
-  ));
-  
   runApp(const LifelineApp());
 }
 
+/// Root widget — Lifeline AI application.
 class LifelineApp extends StatelessWidget {
   const LifelineApp({super.key});
 
@@ -20,7 +15,7 @@ class LifelineApp extends StatelessWidget {
     return MaterialApp(
       title: 'Lifeline AI',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.darkTheme,
       home: const SplashScreen(),
     );
   }

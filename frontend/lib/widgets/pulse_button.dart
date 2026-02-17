@@ -1,131 +1,155 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../theme/app_theme.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../theme/app_colors.dart';
 
+/// SOS Emergency Pulse Button — Triple concentric ripple rings
+/// with spring-back press effect and pulsing gradient center.
 class PulseButton extends StatefulWidget {
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final double size;
+  final String label;
 
-  const PulseButton({super.key, required this.onPressed, this.size = 140});
+  const PulseButton({
+    super.key,
+    this.onPressed,
+    this.size = 140,
+    this.label = 'SOS',
+  });
 
   @override
   State<PulseButton> createState() => _PulseButtonState();
 }
 
-class _PulseButtonState extends State<PulseButton> with TickerProviderStateMixin {
-  late AnimationController _pulseController;
-  late AnimationController _scaleController;
+class _PulseButtonState extends State<PulseButton>
+    with TickerProviderStateMixin {
+  late AnimationController _rippleController;
+  late AnimationController _pressController;
+  late Animation<double> _pressAnimation;
 
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
+
+    // Continuous triple ripple
+    _rippleController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 4),
+      duration: const Duration(milliseconds: 3000),
     )..repeat();
 
-    _scaleController = AnimationController(
+    // Press spring-back
+    _pressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 150),
-      lowerBound: 0.9,
-      upperBound: 1.0,
-      value: 1.0,
+      duration: const Duration(milliseconds: 120),
+    );
+    _pressAnimation = Tween<double>(begin: 1.0, end: 0.88).animate(
+      CurvedAnimation(parent: _pressController, curve: Curves.easeInOut),
     );
   }
 
   @override
   void dispose() {
-    _pulseController.dispose();
-    _scaleController.dispose();
+    _rippleController.dispose();
+    _pressController.dispose();
     super.dispose();
   }
 
-  Widget _buildRipple(double scale) {
-    return AnimatedBuilder(
-      animation: _pulseController,
-      builder: (context, child) {
-        final value = (_pulseController.value + scale) % 1.0;
-        return Transform.scale(
-          scale: 1.0 + (value * 0.3),
-          child: Opacity(
-            opacity: (1.0 - value) * 0.5,
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: AppTheme.primaryGradient,
-              ),
-            ),
-          ),
-        );
-      },
-    );
+  double _ripplePhase(double offset) {
+    final v = (_rippleController.value + offset) % 1.0;
+    return v;
   }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.size * 1.5,
-      height: widget.size * 1.5,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          _buildRipple(0.0),
-          _buildRipple(0.33),
-          _buildRipple(0.66),
-          
-          // Main Button
-          GestureDetector(
-            onTapDown: (_) => _scaleController.reverse(),
-            onTapUp: (_) {
-              _scaleController.forward();
-              widget.onPressed();
-            },
-            onTapCancel: () => _scaleController.forward(),
-            child: ScaleTransition(
-              scale: _scaleController,
-              child: Container(
-                width: widget.size,
-                height: widget.size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AppTheme.primaryGradient,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.primaryStart.withOpacity(0.5),
-                      blurRadius: 30,
-                      spreadRadius: 5,
-                      offset: const Offset(0, 10),
+    return GestureDetector(
+      onTapDown: (_) => _pressController.forward(),
+      onTapUp: (_) {
+        _pressController.reverse();
+        widget.onPressed?.call();
+      },
+      onTapCancel: () => _pressController.reverse(),
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_rippleController, _pressAnimation]),
+        builder: (context, child) {
+          return Transform.scale(
+            scale: _pressAnimation.value,
+            child: SizedBox(
+              width: widget.size * 1.8,
+              height: widget.size * 1.8,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Ripple 1
+                  _buildRipple(_ripplePhase(0.0)),
+                  // Ripple 2
+                  _buildRipple(_ripplePhase(0.33)),
+                  // Ripple 3
+                  _buildRipple(_ripplePhase(0.66)),
+
+                  // Center button
+                  Container(
+                    width: widget.size,
+                    height: widget.size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.critical,
+                          AppColors.primaryEnd,
+                          AppColors.critical.withValues(alpha: 0.8),
+                        ],
+                        stops: const [0.0, 0.6, 1.0],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.critical.withValues(alpha: 0.5),
+                          blurRadius: 30,
+                          spreadRadius: 5,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.medical_services_outlined, size: widget.size * 0.25, color: Colors.white),
-                      Text(
-                        "SOS",
-                        style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                          color: Colors.white,
-                          fontSize: widget.size * 0.2,
-                          fontWeight: FontWeight.bold,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.emergency, color: Colors.white, size: 36),
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.label,
+                          style: GoogleFonts.poppins(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                            letterSpacing: 3,
+                          ),
                         ),
-                      ),
-                      Text(
-                        "TRIAGE NOW",
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withOpacity(0.9),
-                          letterSpacing: 2.0,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildRipple(double phase) {
+    final scale = 1.0 + phase * 0.5;
+    final opacity = (1.0 - phase).clamp(0.0, 0.4);
+
+    return Transform.scale(
+      scale: scale,
+      child: Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.critical.withValues(alpha: opacity),
+            width: 2.5,
           ),
-        ],
+        ),
       ),
     );
   }

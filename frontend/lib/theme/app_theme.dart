@@ -1,83 +1,144 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'app_colors.dart';
 
+/// Lifeline AI — Material 3 Dark Theme
+/// Professional-grade dark medical theme with neon accents.
 class AppTheme {
-  // Palette
-  static const Color primaryStart = Color(0xFFFF512F);
-  static const Color primaryEnd = Color(0xFFDD2476);
-  static const Color secondaryColor = Color(0xFF1A2980);
-  static const Color backgroundColor = Color(0xFFF9FAFB);
-  static const Color surfaceColor = Colors.white;
+  AppTheme._();
 
-  static const LinearGradient primaryGradient = LinearGradient(
-    colors: [primaryStart, primaryEnd],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient secondaryGradient = LinearGradient(
-    colors: [Color(0xFF1A2980), Color(0xFF26D0CE)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static ThemeData get lightTheme {
+  static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
-      scaffoldBackgroundColor: backgroundColor,
-      primaryColor: primaryStart,
-      
-      // Color Scheme
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryStart,
-        secondary: secondaryColor,
-        background: backgroundColor,
-        surface: surfaceColor,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: AppColors.darkBg1,
+      primaryColor: AppColors.neonCyan,
+
+      // ── Color Scheme ──
+      colorScheme: ColorScheme.dark(
+        primary: AppColors.neonCyan,
+        secondary: AppColors.primaryStart,
+        tertiary: AppColors.neonTeal,
+        surface: AppColors.darkSurface,
+        error: AppColors.critical,
+        onPrimary: Colors.black,
+        onSecondary: Colors.white,
+        onSurface: Colors.white,
+        onError: Colors.white,
+        outline: AppColors.glassBorder,
       ),
 
-      // Typography
+      // ── Typography ──
       textTheme: TextTheme(
         displayLarge: GoogleFonts.poppins(
           fontSize: 32,
           fontWeight: FontWeight.bold,
-          color: secondaryColor,
+          color: Colors.white,
           letterSpacing: -0.5,
         ),
         headlineMedium: GoogleFonts.poppins(
           fontSize: 24,
           fontWeight: FontWeight.w600,
-          color: secondaryColor,
+          color: Colors.white,
+        ),
+        titleLarge: GoogleFonts.poppins(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+        titleMedium: GoogleFonts.poppins(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
         ),
         bodyLarge: GoogleFonts.inter(
           fontSize: 16,
-          color: Colors.black87,
           fontWeight: FontWeight.w500,
+          color: Colors.white70,
         ),
         bodyMedium: GoogleFonts.inter(
           fontSize: 14,
-          color: Colors.grey[600],
+          color: Colors.white60,
+        ),
+        bodySmall: GoogleFonts.inter(
+          fontSize: 12,
+          color: Colors.white54,
+        ),
+        labelLarge: GoogleFonts.lato(
+          fontSize: 16,
+          color: Colors.white70,
+        ),
+        labelSmall: GoogleFonts.lato(
+          fontSize: 12,
+          letterSpacing: 1.0,
+          color: Colors.white54,
         ),
       ),
 
-      // Component Styles
+      // ── AppBar ──
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        titleTextStyle: GoogleFonts.poppins(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+        iconTheme: const IconThemeData(color: Colors.white70, size: 22),
+      ),
+
+      // ── Cards ──
       cardTheme: CardThemeData(
-        color: surfaceColor,
-        elevation: 10,
-        shadowColor: Colors.black.withOpacity(0.05),
+        color: AppColors.darkSurface,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppColors.glassBorder),
         ),
       ),
 
+      // ── Input ──
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: 0.06),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: AppColors.glassBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: AppColors.glassDarkBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.neonCyan, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.critical),
+        ),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        hintStyle: GoogleFonts.inter(
+          fontSize: 14,
+          color: Colors.white30,
+        ),
+        labelStyle: GoogleFonts.inter(
+          fontSize: 14,
+          color: Colors.white54,
+        ),
+      ),
+
+      // ── Elevated Button ──
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryStart, 
-          foregroundColor: Colors.white,
-          elevation: 8,
-          shadowColor: primaryStart.withOpacity(0.4),
+          backgroundColor: AppColors.neonCyan,
+          foregroundColor: Colors.black,
+          elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(16),
           ),
           textStyle: GoogleFonts.poppins(
             fontSize: 16,
@@ -85,6 +146,35 @@ class AppTheme {
           ),
         ),
       ),
+
+      // ── Text Button ──
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.neonCyan,
+          textStyle: GoogleFonts.inter(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+
+      // ── Bottom Nav ──
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: Colors.transparent,
+        selectedItemColor: AppColors.neonCyan,
+        unselectedItemColor: Colors.white30,
+        elevation: 0,
+        type: BottomNavigationBarType.fixed,
+      ),
+
+      // ── Divider ──
+      dividerTheme: DividerThemeData(
+        color: Colors.white.withValues(alpha: 0.08),
+        thickness: 1,
+      ),
+
+      // ── Icon ──
+      iconTheme: const IconThemeData(color: Colors.white70, size: 22),
     );
   }
 }
