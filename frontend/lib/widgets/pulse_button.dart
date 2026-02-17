@@ -6,7 +6,7 @@ class PulseButton extends StatefulWidget {
   final VoidCallback onPressed;
   final double size;
 
-  const PulseButton({super.key, required this.onPressed, this.size = 200});
+  const PulseButton({super.key, required this.onPressed, this.size = 140});
 
   @override
   State<PulseButton> createState() => _PulseButtonState();
@@ -21,7 +21,7 @@ class _PulseButtonState extends State<PulseButton> with TickerProviderStateMixin
     super.initState();
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2),
+      duration: const Duration(seconds: 4),
     )..repeat();
 
     _scaleController = AnimationController(
@@ -46,7 +46,7 @@ class _PulseButtonState extends State<PulseButton> with TickerProviderStateMixin
       builder: (context, child) {
         final value = (_pulseController.value + scale) % 1.0;
         return Transform.scale(
-          scale: 1.0 + (value * 0.5),
+          scale: 1.0 + (value * 0.3),
           child: Opacity(
             opacity: (1.0 - value) * 0.5,
             child: Container(
@@ -102,12 +102,12 @@ class _PulseButtonState extends State<PulseButton> with TickerProviderStateMixin
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.medical_services_outlined, size: 48, color: Colors.white),
+                      Icon(Icons.medical_services_outlined, size: widget.size * 0.25, color: Colors.white),
                       Text(
                         "SOS",
                         style: Theme.of(context).textTheme.displayLarge?.copyWith(
                           color: Colors.white,
-                          fontSize: 36,
+                          fontSize: widget.size * 0.2,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../theme/app_theme.dart';
 import 'dashboard_screen.dart';
+import 'doctor_dashboard.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -119,6 +120,27 @@ class LoginScreen extends StatelessWidget {
                   style: GoogleFonts.inter(color: Colors.grey),
                 )
               ).animate().fadeIn(delay: 800.ms),
+
+              const SizedBox(height: 16),
+
+              // Doctor Portal Access
+              TextButton.icon(
+                onPressed: () {
+                   Navigator.push(
+                    context, 
+                    MaterialPageRoute(builder: (_) => const DoctorDashboardScreen())
+                  );
+                }, 
+                icon: const Icon(Icons.medical_services_outlined, size: 18, color: Colors.blueAccent),
+                label: Text(
+                  "Doctor Portal", 
+                  style: GoogleFonts.expletusSans( // Fallback if Exo 2 not loaded, using similar or Poppins
+                    color: Colors.blueAccent, 
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0
+                  ),
+                )
+              ).animate().fadeIn(delay: 1000.ms),
             ],
           ),
         ),

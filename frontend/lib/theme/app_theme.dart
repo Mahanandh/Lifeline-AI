@@ -60,7 +60,7 @@ class AppTheme {
       ),
 
       // Component Styles
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: surfaceColor,
         elevation: 10,
         shadowColor: Colors.black.withOpacity(0.05),
